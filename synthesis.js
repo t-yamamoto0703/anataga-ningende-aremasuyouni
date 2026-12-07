@@ -6,51 +6,75 @@
   // ==================================================
 
   const clearBtn = document.querySelector(".clearBtn");
-  const stopBtn = document.querySelector(".stopBtn");
+  const stopBtns = document.querySelectorAll(".stopBtn");
+  const modeBtn = document.querySelector(".modeBtn");
+  const backInputBtn = document.querySelector(".backInputBtn");
+  const inputModeSection = document.querySelector(".inputModeSection");
+  const phraseModeSection = document.querySelector(".phraseModeSection");
+  const phraseList = document.querySelector(".phraseList");
   const typingArea = document.querySelector(".typingArea");
-  const statusDiv = document.querySelector(".statusDiv");
-  const statusText = document.querySelector(".statusText");
+  const statusDivs = document.querySelectorAll(".statusDiv");
+  const statusTexts = document.querySelectorAll(".statusText");
   const speakerSelect = document.querySelector(".speakerSelect");
   const speedRange = document.querySelector(".speedRange");
   const speedValue = document.querySelector(".speedValue");
   const toggleLangBtn = document.querySelector(".toggleLangBtn");
 
   // ==================================================
-  // 状態
+  // 定型文データ・状態
   // ==================================================
+
+  const texts = [
+    "おはようございます",
+    "よろしくお願いします",
+    "ありがとうございます",
+    "ありがとうございました",
+    "お疲れさまです",
+    "お疲れさまでした",
+    "失礼します",
+    "失礼しました",
+    "ただいまお時間よろしいでしょうか",
+    "退勤チェックをお願いします",
+  ];
 
   let speechQueue = [];
   let isSpeaking = false;
+  let currentSpeakingText = "";
   let lastLength = 0;
+  let isPhraseMode = false;
 
   // ==================================================
   // ステータス表示
   // ==================================================
 
-  const updateStatus = (currentSpeech = "") => {
-    if (currentSpeech) {
-      statusText.textContent =
-        `発話中: 「${currentSpeech}」 ` +
-        `(残りキュー: ${speechQueue.length}件)`;
-      statusDiv.style.backgroundColor = "#eeddeeff";
-      statusDiv.style.borderLeftColor = "#33aa66ff";
+  const applyStatusStyle = (message, bgColor, borderColor) => {
+    statusTexts.forEach((el) => {
+      el.textContent = message;
+    });
+    statusDivs.forEach((div) => {
+      div.style.backgroundColor = bgColor;
+      div.style.borderLeftColor = borderColor;
+    });
+  };
+
+  const refreshSpeakingStatus = () => {
+    if (isSpeaking && currentSpeakingText) {
+      applyStatusStyle(
+        `発話中: 「${currentSpeakingText}」 (残りキュー: ${speechQueue.length}件)`,
+        "#eeddeeff",
+        "#33aa66ff",
+      );
     } else {
-      statusText.textContent = "残りキュー0件";
-      statusDiv.style.backgroundColor = "#eeddffff";
-      statusDiv.style.borderLeftColor = "#0088ccff";
+      applyStatusStyle("残りキュー0件", "#eeddffff", "#0088ccff");
     }
   };
 
   const updateReadyStatus = () => {
-    statusText.textContent = "ブラウザ音声合成 準備完了";
-    statusDiv.style.backgroundColor = "#eeffeeff";
-    statusDiv.style.borderLeftColor = "#33aa66ff";
+    applyStatusStyle("ブラウザ音声合成 準備完了", "#eeffeeff", "#33aa66ff");
   };
 
   const updateErrorStatus = (message) => {
-    statusText.textContent = message;
-    statusDiv.style.backgroundColor = "#ffeeeeff";
-    statusDiv.style.borderLeftColor = "#cc3344ff";
+    applyStatusStyle(message, "#ffeeeeff", "#cc3344ff");
   };
 
   // ==================================================
@@ -83,7 +107,7 @@
       option.value = "";
       option.textContent = "利用可能な音声を読み込み中...";
       speakerSelect.appendChild(option);
-      statusText.textContent = "音声リストを読み込み中...";
+      applyStatusStyle("音声リストを読み込み中...", "#eeddffff", "#0088ccff");
       return;
     }
     // 音声をすべてプルダウンに追加
@@ -147,21 +171,57 @@
   };
 
   // ==================================================
+  // モード切り替え・定型文ボタン生成
+  // ==================================================
+
+  const setPhraseMode = (enabled) => {
+    isPhraseMode = enabled;
+    inputModeSection.hidden = isPhraseMode;
+    phraseModeSection.hidden = !isPhraseMode;
+    if (!isPhraseMode) {
+      typingArea.focus();
+    }
+  };
+
+  const togglePhraseMode = () => {
+    setPhraseMode(!isPhraseMode);
+  };
+
+  const renderPhraseButtons = () => {
+    if (!phraseList) {
+      return;
+    }
+    phraseList.innerHTML = "";
+    texts.forEach((phrase) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "phraseBtn";
+      button.textContent = phrase;
+      button.addEventListener("click", () => {
+        enqueueSpeech(phrase);
+      });
+      phraseList.appendChild(button);
+    });
+  };
+
+  // ==================================================
   // 読み上げキュー
   // ==================================================
 
   const speakNext = () => {
     if (speechQueue.length === 0) {
       isSpeaking = false;
-      updateStatus();
+      currentSpeakingText = "";
+      refreshSpeakingStatus();
       return;
     }
     isSpeaking = true;
     const textToSpeak = speechQueue.shift();
+    currentSpeakingText = textToSpeak;
     const utterance = new SpeechSynthesisUtterance(textToSpeak);
     const voices = window.speechSynthesis.getVoices();
     const selectedVoiceIndex = Number(speakerSelect.value);
-    updateStatus(textToSpeak);
+    refreshSpeakingStatus();
     if (voices[selectedVoiceIndex]) {
       utterance.voice = voices[selectedVoiceIndex];
     }
@@ -173,7 +233,8 @@
       // cancel()による停止の場合は、次の発話を始めない
       if (event.error === "canceled" || event.error === "interrupted") {
         isSpeaking = false;
-        updateStatus();
+        currentSpeakingText = "";
+        refreshSpeakingStatus();
         return;
       }
       speakNext();
@@ -189,17 +250,20 @@
     speechQueue.push(normalizedText);
     if (!isSpeaking) {
       speakNext();
+    } else {
+      refreshSpeakingStatus();
     }
   };
 
   const stopSpeech = () => {
     // 自前のキューを空にする
     speechQueue = [];
-    // 発話中フラグを解除
+    // 発話中フラグと現在文言を解除
     isSpeaking = false;
+    currentSpeakingText = "";
     // ブラウザ側の発話を停止し、キューも削除
     window.speechSynthesis.cancel();
-    updateStatus();
+    refreshSpeakingStatus();
   };
 
   // ==================================================
@@ -252,8 +316,13 @@
       updateErrorStatus("このブラウザは音声合成に対応していません。");
       return;
     }
+    renderPhraseButtons();
     clearBtn.addEventListener("click", handleClear);
-    stopBtn.addEventListener("click", stopSpeech);
+    stopBtns.forEach((btn) => {
+      btn.addEventListener("click", stopSpeech);
+    });
+    modeBtn.addEventListener("click", togglePhraseMode);
+    backInputBtn.addEventListener("click", () => setPhraseMode(false));
     typingArea.addEventListener("input", handleTextInput);
     typingArea.addEventListener("compositionend", handleCompositionEnd);
     typingArea.addEventListener("keydown", handleKeyDown);
