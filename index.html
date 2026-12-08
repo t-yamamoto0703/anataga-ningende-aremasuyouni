@@ -8,63 +8,62 @@
     <link rel="stylesheet" href="synthesis.css" />
   </head>
   <body>
-    <!-- 通常入力モード -->
-    <div class="inputModeSection">
-      <p class="header-row">
-        <span>IME確定の瞬間に読み上げます</span>
-        <button type="button" class="clearBtn">入力済テキスト消去</button>
-        <button type="button" class="stopBtn">
-          音声停止（キュー内も全キャンセル）
-        </button>
-        <button type="button" class="modeBtn">定型文モード</button>
-      </p>
+    <header class="header-row">
+      <span>IME確定の瞬間に読み上げます</span>
+      <button type="button" class="clearBtn">入力済テキスト消去</button>
+      <button type="button" class="stopBtn">
+        音声停止（キュー内も全キャンセル）
+      </button>
+    </header>
+
+    <!-- 定型文ページ切り替え（10ボタン） -->
+    <nav class="pageNav" aria-label="定型文ページ切り替え">
+      <div class="pageBtnList"></div>
+    </nav>
+
+    <!-- 通常入力エリア -->
+    <main class="mainArea">
       <textarea
         class="typingArea"
         placeholder="ここに文字を入力してください"
         spellcheck="true"
       ></textarea>
+
+      <!-- 定型文ボタン（1ページ10ボタン） -->
+      <section class="phraseSection" aria-label="定型文">
+        <div class="phraseList"></div>
+      </section>
+
       <div class="statusDiv">
         <span class="statusText">ERROR</span>
       </div>
-      <!-- コントローラー領域 -->
-      <div class="controls">
-        <button type="button" class="toggleLangBtn lang-ja">日本語</button>
-        <label class="speakerControl">
-          読み上げ音声:
-          <select class="speakerSelect">
-            <option value="">**********</option>
-          </select>
-        </label>
-        <label class="speedControl">
-          読み上げ速度:
-          <span class="speedRow">
-            <input
-              type="range"
-              class="speedRange"
-              min="0.5"
-              max="2.0"
-              step="0.1"
-              value="1.2"
-            />
-            <span class="speedValue">1.2</span>
-          </span>
-        </label>
-      </div>
-    </div>
-    <!-- 定型文タップモード -->
-    <section class="phraseModeSection" hidden>
-      <div class="phraseHeader">
-        <span class="phraseTitle">定型文タップモード</span>
-        <button type="button" class="stopBtn">
-          音声停止（キュー内も全キャンセル）
-        </button>
-        <button type="button" class="backInputBtn">通常入力モード</button>
-      </div>
-      <div class="phraseList"></div>
-      <div class="statusDiv">
-        <span class="statusText">ERROR</span>
-      </div>
-    </section>
+    </main>
+
+    <!-- コントローラー領域 -->
+    <footer class="controls">
+      <button type="button" class="toggleLangBtn lang-ja">日本語</button>
+      <label class="speakerControl">
+        読み上げ音声:
+        <select class="speakerSelect">
+          <option value="">**********</option>
+        </select>
+      </label>
+      <label class="speedControl">
+        読み上げ速度:
+        <span class="speedRow">
+          <input
+            type="range"
+            class="speedRange"
+            min="0.5"
+            max="2.0"
+            step="0.1"
+            value="1.2"
+          />
+          <span class="speedValue">1.2</span>
+        </span>
+      </label>
+    </footer>
+
     <script src="synthesis.js"></script>
   </body>
 </html>

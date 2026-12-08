@@ -1,24 +1,8 @@
-[hidden] {
-  display: none !important;
-}
-
 body {
   font-family: system-ui, sans-serif;
   background-color: #eeeeeeff;
-  padding: 15px;
+  padding: 12px;
   margin: auto;
-}
-
-textarea {
-  width: 100%;
-  height: 150px;
-  font-size: 1.2rem;
-  padding: 10px;
-  box-sizing: border-box;
-  border: 2px solid #ccccccff;
-  border-radius: 4px;
-  resize: vertical;
-  margin-bottom: 15px;
 }
 
 .header-row {
@@ -26,65 +10,134 @@ textarea {
   flex-wrap: wrap;
   justify-content: space-around;
   align-items: center;
-  gap: 10px;
-  margin-top: 10px;
+  gap: 8px;
+  margin-top: 4px;
   margin-bottom: 10px;
-  margin-right: 8px;
-  font-size: 1rem;
-  color: #888888ff;
-}
-
-.statusDiv {
-  margin-top: 10px;
-  padding: 10px;
-  border-left: 4px solid #0088cc;
-  font-weight: bold;
+  font-size: 0.95rem;
+  color: #666666ff;
 }
 
 .clearBtn {
   background-color: #ff8800ff;
   color: #ffffffff;
   border: none;
-  padding: 8px 16px;
+  padding: 8px 14px;
   border-radius: 4px;
   cursor: pointer;
   font-weight: bold;
 }
 
 .clearBtn:hover {
-  background-color: #cc8800ff;
+  background-color: #cc7700ff;
 }
 
 .stopBtn {
   background-color: #ff3366ff;
   color: #ffffffff;
   border: none;
-  padding: 8px 16px;
+  padding: 8px 14px;
   border-radius: 4px;
   cursor: pointer;
   font-weight: bold;
 }
 
 .stopBtn:hover {
-  background-color: #dd2222ff;
+  background-color: #dd2244ff;
 }
 
-.modeBtn,
-.backInputBtn {
-  background-color: #2266aaff;
-  color: #ffffffff;
-  border: none;
-  padding: 8px 16px;
+/* テキストエリア上部のページ切り替え10ボタン */
+.pageNav {
+  margin-bottom: 10px;
+}
+
+.pageBtnList {
+  display: grid;
+  grid-template-columns: repeat(10, 1fr);
+  gap: 4px;
+}
+
+.pageBtn {
+  background-color: #ddddddff;
+  color: #333333ff;
+  border: 1px solid #bbbbbbff;
+  padding: 8px 0;
   border-radius: 4px;
   cursor: pointer;
   font-weight: bold;
+  font-size: 0.95rem;
 }
 
-.modeBtn:hover,
-.backInputBtn:hover {
-  background-color: #194d80ff;
+.pageBtn:hover:not(:disabled) {
+  background-color: #ccccccff;
 }
 
+.pageBtn.is-active {
+  background-color: #2266aaff;
+  color: #ffffffff;
+  border-color: #194d80ff;
+}
+
+.pageBtn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+/* 中央：通常入力テキストエリア */
+textarea {
+  width: 100%;
+  height: 110px;
+  font-size: 1.15rem;
+  padding: 10px;
+  box-sizing: border-box;
+  border: 2px solid #ccccccff;
+  border-radius: 4px;
+  resize: vertical;
+  margin-bottom: 10px;
+}
+
+/* 下部：定型文10ボタン（2列 × 5行） */
+.phraseSection {
+  margin-bottom: 10px;
+}
+
+.phraseList {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+
+.phraseBtn {
+  background-color: #0088ccff;
+  color: #ffffffff;
+  border: none;
+  min-height: 46px;
+  padding: 8px 10px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 1rem;
+  font-weight: bold;
+  line-height: 1.25;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+.phraseBtn:hover {
+  background-color: #006fa6ff;
+}
+
+.phraseBtn.is-long {
+  font-size: 0.85rem;
+}
+
+/* ステータス表示 */
+.statusDiv {
+  margin-top: 8px;
+  padding: 10px;
+  border-left: 4px solid #0088ccff;
+  font-weight: bold;
+}
+
+/* コントローラー領域 */
 .speedRange {
   accent-color: #0088ccff;
 }
@@ -100,25 +153,23 @@ textarea {
   min-width: 6rem;
 }
 
-/* 日本語 */
 .toggleLangBtn.lang-ja {
   background-color: #ff8800ff;
 }
 
-/* 英語 */
 .toggleLangBtn.lang-en {
   background-color: #33aaddff;
 }
 
 .controls {
-  margin: 30px 0;
+  margin: 16px 0;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: center;
-  gap: 20px;
+  gap: 16px;
   background: #ffffffff;
-  padding: 15px;
+  padding: 12px;
   border-radius: 4px;
   border: 1px solid #ddddddff;
 }
@@ -140,49 +191,6 @@ textarea {
   gap: 8px;
 }
 
-/* 定型文タップモード */
-.phraseModeSection {
-  margin-top: 20px;
-  background: #ffffffff;
-  padding: 16px;
-  border-radius: 4px;
-  border: 1px solid #ddddddff;
-}
-
-.phraseHeader {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-  margin-bottom: 16px;
-}
-
-.phraseTitle {
-  font-weight: bold;
-  color: #333333ff;
-}
-
-.phraseList {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-  gap: 12px;
-}
-
-.phraseBtn {
-  background-color: #0088ccff;
-  color: #ffffffff;
-  border: none;
-  padding: 18px 14px;
-  border-radius: 6px;
-  cursor: pointer;
-  font-size: 1.1rem;
-  font-weight: bold;
-}
-
-.phraseBtn:hover {
-  background-color: #006fa6ff;
-}
-
 /* =========================
-   End of CSS:
+   End of CSS
    ========================= */

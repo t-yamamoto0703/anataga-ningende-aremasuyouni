@@ -6,25 +6,31 @@
   // ==================================================
 
   const clearBtn = document.querySelector(".clearBtn");
-  const stopBtns = document.querySelectorAll(".stopBtn");
-  const modeBtn = document.querySelector(".modeBtn");
-  const backInputBtn = document.querySelector(".backInputBtn");
-  const inputModeSection = document.querySelector(".inputModeSection");
-  const phraseModeSection = document.querySelector(".phraseModeSection");
+  const stopBtn = document.querySelector(".stopBtn");
+  const pageBtnList = document.querySelector(".pageBtnList");
   const phraseList = document.querySelector(".phraseList");
   const typingArea = document.querySelector(".typingArea");
-  const statusDivs = document.querySelectorAll(".statusDiv");
-  const statusTexts = document.querySelectorAll(".statusText");
+  const statusDiv = document.querySelector(".statusDiv");
+  const statusText = document.querySelector(".statusText");
   const speakerSelect = document.querySelector(".speakerSelect");
   const speedRange = document.querySelector(".speedRange");
   const speedValue = document.querySelector(".speedValue");
   const toggleLangBtn = document.querySelector(".toggleLangBtn");
 
   // ==================================================
-  // 定型文データ・状態
+  // 定数・定型文データ・状態
   // ==================================================
 
+  const ITEMS_PER_PAGE = 12;
+  const MAX_PAGES = 10;
+
+  // 10個ごとに1ページ〜10ページへ割り当て（最大100個）
   const texts = [
+    // 1ページ目：基本文
+    "はい",
+    "いいえ",
+    "承知いたしました",
+    "少々お待ち下さい",
     "おはようございます",
     "よろしくお願いします",
     "ありがとうございます",
@@ -33,6 +39,14 @@
     "お疲れさまでした",
     "失礼します",
     "失礼しました",
+
+    // 2ページ目：
+    "申し訳ありません",
+    "大丈夫です",
+    "確認します",
+    "難しいです",
+    "無理です",
+    "違います",
     "ただいまお時間よろしいでしょうか",
     "退勤チェックをお願いします",
   ];
@@ -41,20 +55,16 @@
   let isSpeaking = false;
   let currentSpeakingText = "";
   let lastLength = 0;
-  let isPhraseMode = false;
+  let currentPage = 0;
 
   // ==================================================
   // ステータス表示
   // ==================================================
 
   const applyStatusStyle = (message, bgColor, borderColor) => {
-    statusTexts.forEach((el) => {
-      el.textContent = message;
-    });
-    statusDivs.forEach((div) => {
-      div.style.backgroundColor = bgColor;
-      div.style.borderLeftColor = borderColor;
-    });
+    statusText.textContent = message;
+    statusDiv.style.backgroundColor = bgColor;
+    statusDiv.style.borderLeftColor = borderColor;
   };
 
   const refreshSpeakingStatus = () => {
@@ -81,16 +91,13 @@
   // 音声リスト
   // ==================================================
 
-  // 指定言語の音声インデックスを探す
   const findVoiceIndex = (voices, langCode) => {
     const normalizedLangCode = langCode.toLowerCase();
-    // 優先1: デフォルト設定かつ指定言語
     let index = voices.findIndex(
       (voice) =>
         voice.default &&
         voice.lang.toLowerCase().startsWith(normalizedLangCode),
     );
-    // 優先2: 最初に見つかった指定言語
     if (index === -1) {
       index = voices.findIndex((voice) =>
         voice.lang.toLowerCase().startsWith(normalizedLangCode),
@@ -110,16 +117,13 @@
       applyStatusStyle("音声リストを読み込み中...", "#eeddffff", "#0088ccff");
       return;
     }
-    // 音声をすべてプルダウンに追加
     voices.forEach((voice, index) => {
       const option = document.createElement("option");
       option.value = String(index);
       option.textContent = `${voice.name} (${voice.lang})`;
       speakerSelect.appendChild(option);
     });
-    // 起動時は日本語音声を選ぶ
     let defaultIndex = findVoiceIndex(voices, "ja");
-    // 日本語音声がなければ最初の音声
     if (defaultIndex === -1) {
       defaultIndex = 0;
     }
@@ -171,37 +175,66 @@
   };
 
   // ==================================================
-  // モード切り替え・定型文ボタン生成
+  // 定型文ページ切り替え・ボタン描画
   // ==================================================
 
-  const setPhraseMode = (enabled) => {
-    isPhraseMode = enabled;
-    inputModeSection.hidden = isPhraseMode;
-    phraseModeSection.hidden = !isPhraseMode;
-    if (!isPhraseMode) {
-      typingArea.focus();
-    }
+  const getTotalPages = () => {
+    const pages = Math.ceil(texts.length / ITEMS_PER_PAGE);
+    return Math.min(Math.max(pages, 1), MAX_PAGES);
   };
 
-  const togglePhraseMode = () => {
-    setPhraseMode(!isPhraseMode);
+  const renderPageButtons = () => {
+    pageBtnList.innerHTML = "";
+    const totalPages = getTotalPages();
+
+    for (let pageIndex = 0; pageIndex < MAX_PAGES; pageIndex += 1) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "pageBtn";
+      button.textContent = String(pageIndex + 1);
+
+      if (pageIndex === currentPage) {
+        button.classList.add("is-active");
+      }
+      if (pageIndex >= totalPages) {
+        button.disabled = true;
+      }
+
+      button.addEventListener("click", () => {
+        selectPage(pageIndex);
+      });
+      pageBtnList.appendChild(button);
+    }
   };
 
   const renderPhraseButtons = () => {
-    if (!phraseList) {
-      return;
-    }
     phraseList.innerHTML = "";
-    texts.forEach((phrase) => {
+    const startIndex = currentPage * ITEMS_PER_PAGE;
+    const pageItems = texts.slice(startIndex, startIndex + ITEMS_PER_PAGE);
+
+    pageItems.forEach((phrase) => {
       const button = document.createElement("button");
       button.type = "button";
       button.className = "phraseBtn";
+      if (phrase.length >= 12) {
+        button.classList.add("is-long");
+      }
       button.textContent = phrase;
       button.addEventListener("click", () => {
         enqueueSpeech(phrase);
       });
       phraseList.appendChild(button);
     });
+  };
+
+  const selectPage = (pageIndex) => {
+    const totalPages = getTotalPages();
+    if (pageIndex < 0 || pageIndex >= totalPages) {
+      return;
+    }
+    currentPage = pageIndex;
+    renderPageButtons();
+    renderPhraseButtons();
   };
 
   // ==================================================
@@ -230,7 +263,6 @@
       speakNext();
     };
     utterance.onerror = (event) => {
-      // cancel()による停止の場合は、次の発話を始めない
       if (event.error === "canceled" || event.error === "interrupted") {
         isSpeaking = false;
         currentSpeakingText = "";
@@ -256,12 +288,9 @@
   };
 
   const stopSpeech = () => {
-    // 自前のキューを空にする
     speechQueue = [];
-    // 発話中フラグと現在文言を解除
     isSpeaking = false;
     currentSpeakingText = "";
-    // ブラウザ側の発話を停止し、キューも削除
     window.speechSynthesis.cancel();
     refreshSpeakingStatus();
   };
@@ -272,7 +301,6 @@
 
   const handleClear = () => {
     typingArea.value = "";
-    // 次回の差分取得位置もリセット
     lastLength = 0;
     typingArea.focus();
   };
@@ -292,6 +320,20 @@
   };
 
   const handleKeyDown = (event) => {
+    // Alt + 1〜0 で定型文ページを切り替え（0は10ページ目）
+    if (event.altKey && !event.ctrlKey && !event.metaKey) {
+      if (event.key >= "1" && event.key <= "9") {
+        event.preventDefault();
+        selectPage(Number(event.key) - 1);
+        return;
+      }
+      if (event.key === "0") {
+        event.preventDefault();
+        selectPage(9);
+        return;
+      }
+    }
+
     if (event.key !== "Enter" || event.isComposing) {
       return;
     }
@@ -316,25 +358,19 @@
       updateErrorStatus("このブラウザは音声合成に対応していません。");
       return;
     }
+    renderPageButtons();
     renderPhraseButtons();
     clearBtn.addEventListener("click", handleClear);
-    stopBtns.forEach((btn) => {
-      btn.addEventListener("click", stopSpeech);
-    });
-    modeBtn.addEventListener("click", togglePhraseMode);
-    backInputBtn.addEventListener("click", () => setPhraseMode(false));
+    stopBtn.addEventListener("click", stopSpeech);
     typingArea.addEventListener("input", handleTextInput);
     typingArea.addEventListener("compositionend", handleCompositionEnd);
     typingArea.addEventListener("keydown", handleKeyDown);
     speedRange.addEventListener("input", handleSpeedChange);
     toggleLangBtn.addEventListener("click", toggleLanguage);
-    // 現時点で取得できる音声を読み込む
     loadVoices();
-    // 音声リストが変化したら再読み込み
     if (window.speechSynthesis.onvoiceschanged !== undefined) {
       window.speechSynthesis.addEventListener("voiceschanged", loadVoices);
     }
-    // 速度表示をHTMLのrange値に合わせる
     handleSpeedChange();
   };
   initialize();
