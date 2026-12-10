@@ -1,5 +1,8 @@
 "use strict";
 
+// 補助語句発声語エンターで重複発声
+// flushUnspokenText();
+
 (() => {
   // ==================================================
   // DOM要素
@@ -18,38 +21,122 @@
   const toggleLangBtn = document.querySelector(".toggleLangBtn");
 
   // ==================================================
-  // 定数・定型文データ・状態
+  // 定数・定型文データ・定型補助語句・状態
   // ==================================================
 
-  const ITEMS_PER_PAGE = 12;
+  // 1ページ〜10ページへ割り当て
+  const ITEMS_PER_PAGE = 9;
   const MAX_PAGES = 10;
-
-  // 10個ごとに1ページ〜10ページへ割り当て（最大100個）
   const texts = [
-    // 1ページ目：基本文
-    "はい",
-    "いいえ",
-    "承知いたしました",
-    "少々お待ち下さい",
+    // 1ページ目：挨拶文
     "おはようございます",
     "よろしくお願いします",
+    "お疲れさまです",
+
     "ありがとうございます",
     "ありがとうございました",
-    "お疲れさまです",
     "お疲れさまでした",
+
     "失礼します",
     "失礼しました",
+    "お先に失礼します",
 
-    // 2ページ目：
-    "申し訳ありません",
-    "大丈夫です",
+    // 2ページ目：基本文
+    "はい",
+    "いいえ",
+    "よく聞き取れませんでした",
+
+    "承知いたしました",
+    "少々お待ち下さい",
+    "もう一度お願いします",
+
     "確認します",
     "難しいです",
     "無理です",
-    "違います",
+
+    // 3ページ目：その他
+    "大丈夫です",
+    "申し訳ありません",
+    "保留させてください",
+
     "ただいまお時間よろしいでしょうか",
     "退勤チェックをお願いします",
+    "",
+
+    "その解釈で問題ありません",
+    "少し違います",
+    "そのような意図ではありません",
+
+    // 4ページ目：未使用
+    "",
+    "",
+    "",
+
+    "",
+    "",
   ];
+
+  // 右1/4に常備する固定ボタン（3行 × 4列 = 12語）
+  // label: ボタン表示 / insert: テキスト欄への追記 / speak: 実際に読み上げる音
+  const quickList = document.querySelector(".quickList");
+  const quickWords = [
+    // 1段目
+    { label: "は", insert: "は", speak: "わ" },
+    { label: "を", insert: "を", speak: "お" },
+    { label: "て", insert: "て", speak: "て" },
+    { label: "、", insert: "、", speak: "" }, // 読点は発音せず無音（または間）にする場合
+
+    // 2段目
+    { label: "が", insert: "が", speak: "が" },
+    { label: "に", insert: "に", speak: "に" },
+    { label: "です", insert: "です", speak: "です" },
+    { label: "か", insert: "か", speak: "か" },
+
+    // 3段目
+    { label: "の", insert: "の", speak: "の" },
+    { label: "で", insert: "で", speak: "で" },
+    { label: "ます", insert: "ます", speak: "ます" },
+    { label: "ね", insert: "ね", speak: "ね" },
+  ];
+
+  // 固定ミニグリッドの描画（ページ切り替えの影響を受けない）
+  const renderQuickButtons = () => {
+    if (!quickList) return;
+    quickList.innerHTML = "";
+
+    quickWords.forEach((item) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "quickBtn";
+      btn.textContent = item.label;
+
+      btn.addEventListener("click", () => {
+        // ブラウザ仕様上、textareaからbuttonへフォーカスが移った瞬間にIMEが自動確定
+        // 3. テキストエリアの末尾（またはカーソル位置）に表記文字（"は"等）を追記
+        const start = typingArea.selectionStart ?? typingArea.value.length;
+        const end = typingArea.selectionEnd ?? typingArea.value.length;
+        const before = typingArea.value.slice(0, start);
+        const after = typingArea.value.slice(end);
+        typingArea.value = before + item.insert + after;
+
+        // カーソルを挿入した文字の後ろへ移動し、続けてタイピングできるようにする
+        const newPos = start + item.insert.length;
+        typingArea.setSelectionRange(newPos, newPos);
+        typingArea.focus();
+
+        //  enqueue
+        if (item.speak) {
+          enqueueSpeech(item.speak); // ← 既存の読み上げメソッドに置き換え
+        }
+      });
+
+      quickList.appendChild(btn);
+    });
+  };
+
+  // ==================================================
+  // 変数
+  // ==================================================
 
   let speechQueue = [];
   let isSpeaking = false;
@@ -360,6 +447,7 @@
     }
     renderPageButtons();
     renderPhraseButtons();
+    renderQuickButtons();
     clearBtn.addEventListener("click", handleClear);
     stopBtn.addEventListener("click", stopSpeech);
     typingArea.addEventListener("input", handleTextInput);

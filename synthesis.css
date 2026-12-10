@@ -74,7 +74,7 @@ body {
 .pageBtn.is-active {
   background-color: #2266aaff;
   color: #ffffffff;
-  border-color: #194d80ff;
+  border-color: #224488ff;
 }
 
 .pageBtn:disabled {
@@ -85,8 +85,8 @@ body {
 /* 中央：通常入力テキストエリア */
 textarea {
   width: 100%;
-  height: 80px;
-  font-size: 1.15rem;
+  height: 70px;
+  font-size: 1rem;
   padding: 10px;
   box-sizing: border-box;
   border: 2px solid #ccccccff;
@@ -95,14 +95,18 @@ textarea {
   margin-bottom: 10px;
 }
 
-/* 下部：定型文10ボタン（2列 × 5行） */
+/* 下部：定型文（左3/4）＋ 固定ミニグリッド（右1/4） */
 .phraseSection {
+  display: grid;
+  grid-template-columns: 3fr 1fr;
+  gap: 8px;
   margin-bottom: 10px;
 }
 
+/* 左側：ページ切り替え対象の定型文（3列 × 3行 = 9ボタン） */
 .phraseList {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(3, 1fr);
   gap: 8px;
 }
 
@@ -119,6 +123,34 @@ textarea {
   line-height: 1.25;
   word-break: keep-all;
   overflow-wrap: anywhere;
+}
+
+/* 右側：ページ切り替えで変わらない固定ミニグリッド（4列 × 3行 = 12ボタン） */
+.quickList {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  grid-template-rows: repeat(3, 1fr);
+  gap: 4px;
+}
+
+.quickBtn {
+  background-color: #2c6e8aff; /* 定型文と区別しやすい落ち着いた色味 */
+  color: #ffffffff;
+  border: none;
+  min-height: 46px;
+  padding: 2px;
+  border-radius: 5px;
+  cursor: pointer;
+  font-size: 0.95rem;
+  font-weight: bold;
+  line-height: 1.1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.quickBtn:active {
+  opacity: 0.8;
 }
 
 .phraseBtn:hover {
