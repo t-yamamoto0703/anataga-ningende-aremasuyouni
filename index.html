@@ -11,16 +11,15 @@
     <header class="header-row">
       <span>IME確定の瞬間に読み上げます</span>
       <button type="button" class="clearBtn">入力済テキスト消去</button>
-      <button type="button" class="stopBtn">
-        音声停止（キュー内も全キャンセル）
+      <button type="button" class="stopBtn">読上停止</button>
+      <button type="button" class="lockBtn" aria-pressed="false">
+        発声ロック: OFF
       </button>
     </header>
-
     <!-- 定型文ページ切り替え（10ボタン） -->
     <nav class="pageNav" aria-label="定型文ページ切り替え">
       <div class="pageBtnList"></div>
     </nav>
-
     <!-- 通常入力エリア -->
     <main class="mainArea">
       <textarea
@@ -28,18 +27,15 @@
         placeholder="ここに文字を入力してください"
         spellcheck="true"
       ></textarea>
-
       <!-- 定型文ボタン（左3/4：9ボタン）＋ 補助語句ミニグリッド（右1/4：12ボタン） -->
       <section class="phraseSection" aria-label="定型文と補助語句">
         <div class="phraseList"></div>
         <div class="quickList" aria-label="よく使う助詞・語尾"></div>
       </section>
-
       <div class="statusDiv">
         <span class="statusText">ERROR</span>
       </div>
     </main>
-
     <!-- コントローラー領域 -->
     <footer class="controls">
       <button type="button" class="toggleLangBtn lang-ja">日本語</button>
@@ -63,8 +59,55 @@
           <span class="speedValue">1.2</span>
         </span>
       </label>
+      <div class="phraseStorageControls">
+        <input
+          type="file"
+          class="importJsonInput"
+          accept="application/json,.json"
+          hidden
+        />
+        <button type="button" class="openAddPhraseModalBtn">
+          定型文追加・編集
+        </button>
+        <!--<button type="button" class="clearCustomPhrasesBtn">
+          追加文一括クリア
+        </button> -->
+        <button type="button" class="importJsonBtn">定型文JSON読込</button>
+        <button type="button" class="exportJsonBtn">定型文JSON書出</button>
+      </div>
+      <div class="phraseModalBackdrop" hidden>
+        <div
+          class="phraseModal"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="phraseModalTitle"
+        >
+          <h2 id="phraseModalTitle" class="phraseModalTitle">
+            定型文を1件追加
+          </h2>
+          <input
+            type="text"
+            class="newPhraseInput"
+            placeholder="追加する定型文を入力"
+            autocomplete="off"
+          />
+          <p class="phraseModalMsg" aria-live="polite"></p>
+          <div class="customPhraseManage">
+            <div class="customPhraseManageHeader">
+              <span class="customPhraseManageTitle">追加済み定型文</span>
+              <span class="customPhraseCount">0件</span>
+            </div>
+            <ul class="customPhraseList"></ul>
+          </div>
+          <div class="phraseModalActions">
+            <button type="button" class="cancelPhraseModalBtn">
+              キャンセル
+            </button>
+            <button type="button" class="confirmAddPhraseBtn">追加</button>
+          </div>
+        </div>
+      </div>
     </footer>
-
     <script src="synthesis.js"></script>
   </body>
 </html>
