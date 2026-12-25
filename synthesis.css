@@ -1,21 +1,140 @@
+:root {
+  --phrase-gap: 8px;
+  --phrase-h: 52px;
+}
+
 body {
+  max-width: 100%;
+  padding: 8px 10px;
   font-family: system-ui, sans-serif;
   background-color: #eeeeeeff;
   padding: 12px;
   margin: auto;
 }
 
-/* ヘッダー */
-.header-row {
+/* メイン領域 */
+.mainArea {
+  display: grid;
+  grid-template-columns: 3fr 4fr 1fr;
+  gap: 8px;
+}
+
+.mainArea > div:first-child {
   display: flex;
-  flex-wrap: wrap;
-  justify-content: space-around;
+  flex-direction: column;
+  height: calc(var(--phrase-h) * 3 + var(--phrase-gap) * 2);
+  font-size: 0.75rem;
+  color: #555555;
+}
+
+.mainArea > div:first-child .typingArea {
+  flex: 1 1 auto;
+  height: auto;
+  min-height: 0;
+  margin-bottom: 4px;
+  resize: none;
+}
+
+/* 定型文（左3/4）＋ 補助語句ミニグリッド（右1/4） */
+.phraseSection {
+  display: grid;
+  grid-template-columns: 3fr 1fr;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+/* 自由文モードは3×10 */
+.phraseSection.is-free-helper-mode {
+  grid-template-columns: 1fr;
+}
+
+.phraseSection.is-free-helper-mode .phraseList {
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  grid-template-rows: repeat(3, var(--phrase-h));
+  gap: 4px;
+}
+
+.phraseSection.is-free-helper-mode .helperBtn {
+  min-width: 0;
+  height: var(--phrase-h);
+  min-height: var(--phrase-h);
+  max-height: var(--phrase-h);
+  padding: 2px;
+  font-size: clamp(0.62rem, 1vw, 0.78rem);
+}
+
+.phraseList {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  align-content: start;
+  gap: 8px;
+}
+
+.phraseBtn {
+  width: 100%;
+  height: var(--phrase-h);
+  min-height: var(--phrase-h);
+  max-height: var(--phrase-h);
+  padding: 4px 6px;
+  border-radius: 4px;
+  font-size: 0.7rem;
+  font-weight: bold;
+  display: flex;
   align-items: center;
+  justify-content: center;
+  background-color: #0088ccff;
+  color: #ffffffff;
+  border: none;
+}
+
+.phraseBtn:active {
+  background-color: #005b88ff;
+  transform: translateY(1px);
+}
+
+.phraseBtn:disabled {
+  background-color: #bbbbbbff;
+}
+
+.quickList {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+  align-self: start;
+}
+
+.quickBtn {
+  aspect-ratio: auto;
+  background-color: #2c6e8aff;
+  color: #ffffffff;
+  border: none;
+  padding: 2px;
+  border-radius: 4px;
+  font-size: 0.7rem;
+  font-weight: bold;
+  line-height: 1.1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: calc((var(--phrase-h) * 3 + var(--phrase-gap) * 2 - 8px) / 3);
+}
+
+.quickBtn:active {
+  background-color: #1f5369ff;
+  opacity: 0.8;
+  transform: translateY(1px);
+}
+
+/* アクションパネル */
+.actionPanel {
+  display: flex;
+  flex-direction: column;
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  align-items: stretch;
   gap: 8px;
   margin-top: 4px;
   margin-bottom: 10px;
-  font-size: 0.95rem;
-  color: #666666ff;
 }
 
 .clearBtn,
@@ -25,7 +144,7 @@ body {
   border: none;
   padding: 8px 14px;
   border-radius: 4px;
-  cursor: pointer;
+  font-size: 0.6rem;
   font-weight: bold;
 }
 
@@ -33,38 +152,25 @@ body {
   background-color: #ff8800ff;
 }
 
-.clearBtn:hover {
-  background-color: #cc7700ff;
-}
-
 .stopBtn {
   background-color: #ff3366ff;
 }
 
-.stopBtn:hover {
-  background-color: #dd2244ff;
-}
-
-/* 発声ロック状態 */
 .lockBtn {
   background-color: #445566ff;
-}
-
-.lockBtn:hover {
-  background-color: #334455ff;
 }
 
 .lockBtn.is-locked {
   background-color: #cc2244ff;
 }
 
-.lockBtn.is-locked:hover {
-  background-color: #aa1133ff;
-}
-
-body.is-speech-locked .header-row > *:not(.lockBtn),
+/* 読み上げロック状態 */
+body.is-speech-locked .typingArea,
+body.is-speech-locked .phraseSection,
+body.is-speech-locked .statusDiv,
+body.is-speech-locked .actionPanel > *:not(.lockBtn),
 body.is-speech-locked .pageNav,
-body.is-speech-locked .mainArea,
+body.is-speech-locked .toggleFreeTextModeBtn,
 body.is-speech-locked .controls {
   opacity: 0.4;
   filter: grayscale(80%);
@@ -78,12 +184,11 @@ body.is-speech-locked .lockBtn {
   opacity: 1;
   filter: none;
   pointer-events: auto;
-  cursor: pointer;
 }
 
 /* 定型文ページ切り替え（10ボタン） */
 .pageNav {
-  margin-bottom: 10px;
+  margin-top: 4px;
 }
 
 .pageBtnList {
@@ -98,13 +203,8 @@ body.is-speech-locked .lockBtn {
   border: 1px solid #bbbbbbff;
   padding: 8px 0;
   border-radius: 4px;
-  cursor: pointer;
   font-weight: bold;
-  font-size: 0.95rem;
-}
-
-.pageBtn:hover:not(:disabled) {
-  background-color: #ccccccff;
+  font-size: 1rem;
 }
 
 .pageBtn.is-active {
@@ -118,87 +218,41 @@ body.is-speech-locked .lockBtn {
   cursor: default;
 }
 
-/* 通常入力テキストエリア */
+.pageBtn:active:not(:disabled) {
+  background-color: #bbbbbbff;
+  transform: translateY(1px);
+}
+
+/* テキスト入力 */
 textarea {
-  width: 100%;
-  height: 70px;
+  width: 92%;
+  height: 120px;
   font-size: 1rem;
   padding: 10px;
-  box-sizing: border-box;
   border: 2px solid #ccccccff;
   border-radius: 4px;
   resize: vertical;
   margin-bottom: 10px;
 }
 
-/* 定型文（左3/4）＋ 固定ミニグリッド（右1/4） */
-.phraseSection {
-  display: grid;
-  grid-template-columns: 3fr 1fr;
-  gap: 8px;
-  margin-bottom: 10px;
-}
-
-.phraseList {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  align-content: start;
-  gap: 8px;
-}
-
-.phraseBtn {
-  background-color: #0088ccff;
-  color: #ffffffff;
-  border: none;
-  min-height: 46px;
-  padding: 8px 10px;
-  border-radius: 6px;
-  cursor: pointer;
-  font-size: 1rem;
+/* 日本語自由文ボタン */
+.toggleFreeTextModeBtn {
+  padding: 5px;
+  font-size: 0.7rem;
   font-weight: bold;
-  line-height: 1.25;
-  word-break: keep-all;
-  overflow-wrap: anywhere;
-}
-
-.phraseBtn:hover {
-  background-color: #006fa6ff;
-}
-
-.phraseBtn.is-long {
-  font-size: 0.85rem;
-}
-
-.quickList {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  grid-template-rows: repeat(3, 1fr);
-  gap: 4px;
-}
-
-.quickBtn {
-  background-color: #2c6e8aff;
-  color: #ffffffff;
   border: none;
-  min-height: 46px;
-  padding: 2px;
-  border-radius: 5px;
-  cursor: pointer;
-  font-size: 0.95rem;
-  font-weight: bold;
-  line-height: 1.1;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  border-radius: 4px;
+  background-color: #2288aaff;
+  color: #ffffffff;
 }
 
-.quickBtn:active {
-  opacity: 0.8;
+.toggleFreeTextModeBtn.is-active {
+  background-color: #2266aaff;
+  color: #ffffffff;
 }
 
 /* ステータス表示 */
 .statusDiv {
-  margin-top: 8px;
   padding: 10px;
   border-left: 4px solid #0088ccff;
   font-weight: bold;
@@ -242,9 +296,8 @@ textarea {
 .toggleLangBtn {
   color: #ffffffff;
   border: none;
-  padding: 10px 10px;
+  padding: 10px;
   border-radius: 4px;
-  cursor: pointer;
   font-weight: bold;
   font-size: 1rem;
   min-width: 6rem;
@@ -258,46 +311,11 @@ textarea {
   background-color: #33aaddff;
 }
 
-/* 押している最中のフィードバック（タッチ・マウス共通） */
-.phraseBtn:active {
-  background-color: #005b88ff;
-  transform: translateY(1px);
-}
-
-.quickBtn:active {
-  background-color: #1f5369ff;
-  transform: translateY(1px);
-}
-
-.pageBtn:active:not(:disabled),
-.phraseBtn:disabled {
-  background-color: #bbbbbbff;
-  transform: translateY(1px);
-}
-
-.openAddPhraseModalBtn,
-.clearCustomPhrasesBtn,
-.importJsonBtn,
-.exportJsonBtn {
-  flex-shrink: 0;
-  background-color: #ff8800ff;
-  color: #ffffffff;
-  border: none;
-  padding: 5px 10px;
-  border-radius: 4px;
-  font-size: 0.82rem;
-  font-weight: bold;
-  cursor: pointer;
-}
-
-.openAddPhraseModalBtn {
-  background-color: #0088ccff;
-}
-
+/* 定型文追加モーダル */
+/* 定型文モーダル */
 .phraseModalBackdrop {
   position: fixed;
   inset: 0;
-  z-index: 3000;
   background-color: #00000080;
   display: flex;
   align-items: center;
@@ -315,7 +333,6 @@ textarea {
   background-color: #ffffffff;
   border-radius: 8px;
   padding: 16px;
-  box-sizing: border-box;
   box-shadow: 0 8px 24px #00000033;
 }
 
@@ -325,10 +342,35 @@ textarea {
   color: #222222ff;
 }
 
+.openAddPhraseModalBtn,
+.clearCustomPhrasesBtn,
+.importJsonBtn,
+.exportJsonBtn {
+  flex-shrink: 0;
+  background-color: #ff8800ff;
+  color: #ffffffff;
+  border: none;
+  padding: 5px 10px;
+  border-radius: 4px;
+  font-size: 0.82rem;
+  font-weight: bold;
+}
+
+.openAddPhraseModalBtn {
+  background-color: #0088ccff;
+}
+
+.importJsonBtn {
+  background-color: #008800ff;
+}
+
+.exportJsonBtn {
+  background-color: #cc2244ff;
+}
+
 .newPhraseInput {
   width: 100%;
   padding: 10px;
-  box-sizing: border-box;
   font-size: 1rem;
   border: 2px solid #ccccccff;
   border-radius: 4px;
@@ -354,7 +396,6 @@ textarea {
   padding: 8px 14px;
   border-radius: 4px;
   font-weight: bold;
-  cursor: pointer;
 }
 
 .cancelPhraseModalBtn {
@@ -369,7 +410,7 @@ textarea {
 
 .phraseModalDivider {
   border: none;
-  border-top: 1px solid #e5e5e5ff;
+  border-top: 1px solid #ddddddff;
   margin: 14px 0 10px;
 }
 
@@ -400,13 +441,13 @@ textarea {
   justify-content: space-between;
   gap: 8px;
   padding: 6px 8px;
-  background-color: #f6f8faff;
+  background-color: #eeeeeeff;
   border: 1px solid #ddddddff;
   border-radius: 4px;
 }
 
 .customPhraseText {
-  font-size: 0.92rem;
+  font-size: 0.9rem;
   color: #222222ff;
   word-break: break-all;
 }
@@ -418,9 +459,8 @@ textarea {
   border: none;
   padding: 5px 10px;
   border-radius: 4px;
-  font-size: 0.82rem;
+  font-size: 0.8rem;
   font-weight: bold;
-  cursor: pointer;
 }
 
 .deleteCustomPhraseBtn:active {
@@ -428,26 +468,152 @@ textarea {
 }
 
 .customPhraseEmpty {
-  font-size: 0.85rem;
+  font-size: 0.8rem;
   color: #777777ff;
   padding: 6px 2px;
 }
 
-.importJsonBtn {
-  background-color: #008800ff;
+/* JSON・定型文ボタン群：常に横3つ並びを優先 */
+.phraseStorageControls {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: stretch;
+  gap: 6px;
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
 }
 
-.exportJsonBtn {
-  background-color: #cc2244ff;
+.phraseStorageControls .openAddPhraseModalBtn,
+.phraseStorageControls .importJsonBtn,
+.phraseStorageControls .exportJsonBtn {
+  flex: 1 1 0;
+  min-width: 0;
+  white-space: nowrap;
+  padding: 6px 8px;
+  font-size: clamp(0.7rem, 2vw, 0.8rem);
 }
-/* マウスなどホバー可能な環境だけホバー色を適用 */
-@media (hover: hover) and (pointer: fine) {
-  .phraseBtn:hover {
-    background-color: #006fa6ff;
+
+/* 縦画面レイアウト */
+@media (orientation: portrait) {
+  .mainArea {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
   }
 
-  .pageBtn:hover:not(:disabled) {
-    background-color: #ccccccff;
+  .mainArea > div:first-child {
+    order: 3;
+    display: flex;
+    flex-direction: column;
+    height: auto;
+    padding-right: 80px; /* 2行化したボタン幅に合わせて少し詰める */
+    font-size: 0.8rem;
+    color: #555555;
+  }
+
+  .mainArea > div:first-child .typingArea {
+    height: 68px;
+    margin-bottom: 4px;
+    resize: vertical;
+  }
+
+  .actionPanel {
+    order: 1;
+    display: flex;
+    flex-direction: row;
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+    align-items: center;
+    gap: 6px;
+    margin: 0;
+  }
+
+  .clearBtn,
+  .stopBtn,
+  .lockBtn {
+    order: 1;
+    flex: 1 1 0;
+    padding: 8px 6px;
+    font-size: 1rem;
+  }
+
+  .stopBtn {
+    order: 1;
+  }
+
+  .lockBtn {
+    order: 3;
+  }
+
+  textarea {
+    height: 56px;
+    font-size: 1rem;
+  }
+
+  /* 4. 定型文（左2/3）＋ 補助語句（右1/3） */
+  .phraseSection {
+    order: 4;
+    grid-template-columns: 2fr 1fr;
+  }
+
+  .phraseSection.is-free-helper-mode .phraseList {
+    grid-template-columns: repeat(10, minmax(0, 1fr));
+    grid-template-rows: repeat(3, 42px);
+    gap: 3px;
+  }
+
+  .phraseSection.is-free-helper-mode .helperBtn {
+    height: 42px;
+    min-height: 42px;
+    max-height: 42px;
+    font-size: 0.6rem;
+  }
+
+  .pageNav {
+    order: 2;
+  }
+
+  .toggleFreeTextModeBtn {
+    position: absolute;
+    top: 120px;
+    right: 6px;
+    width: 60px;
+    font-size: 0.8rem;
+  }
+
+  .quickList {
+    grid-template-columns: repeat(3, 1fr);
+    grid-template-rows: repeat(4, 1fr);
+    gap: 4px;
+    align-self: stretch;
+  }
+
+  .quickBtn {
+    min-height: 36px;
+    height: auto;
+  }
+
+  .statusDiv {
+    order: 5;
+  }
+
+  .controls {
+    margin: 10px;
+    padding: 10px;
+    gap: 5px;
+  }
+}
+
+/* ポインタ環境向けホバー */
+@media (hover: hover) and (pointer: fine) {
+  .clearBtn:hover {
+    background-color: #cc7700ff;
+  }
+
+  .stopBtn:hover {
+    background-color: #dd2244ff;
   }
 
   .lockBtn:hover {
@@ -457,94 +623,12 @@ textarea {
   .lockBtn.is-locked:hover {
     background-color: #aa1133ff;
   }
-}
 
-/* 縦画面向け：補助語ボタンを広めに確保 */
-@media (max-width: 640px) {
-  body {
-    padding: 8px;
+  .phraseBtn:hover:not(:disabled) {
+    background-color: #006fa6ff;
   }
 
-  .header-row {
-    gap: 6px;
-    margin-bottom: 8px;
-    font-size: 0.85rem;
-  }
-
-  .clearBtn,
-  .stopBtn,
-  .lockBtn {
-    padding: 6px 10px;
-    font-size: 0.85rem;
-  }
-
-  .pageNav {
-    margin-bottom: 8px;
-  }
-
-  .pageBtnList {
-    gap: 3px;
-  }
-
-  .pageBtn {
-    padding: 6px 0;
-    font-size: 0.85rem;
-  }
-
-  textarea {
-    height: 56px;
-    padding: 8px;
-    margin-bottom: 8px;
-    font-size: 0.95rem;
-  }
-
-  /* 定型文2：補助語ボタン1 */
-  .phraseSection {
-    grid-template-columns: 2fr 1fr;
-    gap: 6px;
-    margin-bottom: 8px;
-  }
-
-  .phraseList {
-    gap: 6px;
-  }
-
-  .phraseBtn {
-    min-height: 40px;
-    padding: 6px 6px;
-    font-size: 0.9rem;
-  }
-
-  .phraseBtn.is-long {
-    font-size: 0.78rem;
-  }
-
-  /* 狭い幅でも押しやすいよう3列×4行（12ボタン）へ配置 */
-  .quickList {
-    grid-template-columns: repeat(3, 1fr);
-    grid-template-rows: repeat(4, 1fr);
-    gap: 4px;
-  }
-
-  .quickBtn {
-    min-height: 36px;
-    font-size: 0.85rem;
-    border-radius: 4px;
-  }
-
-  .statusDiv {
-    margin-top: 6px;
-    padding: 8px;
-    font-size: 0.9rem;
-  }
-
-  .controls {
-    margin: 10px 0;
-    padding: 8px;
-    gap: 10px;
+  .pageBtn:hover:not(:disabled) {
+    background-color: #ccccccff;
   }
 }
-
-/* =========================
-   End of CSS
-   ========================= */

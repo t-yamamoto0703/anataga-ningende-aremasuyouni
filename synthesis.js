@@ -1,16 +1,28 @@
 "use strict";
 
+// 定型文登録→63件で上限メッセージを出す
+// 外部作成JSONの63件上の定型文読み込み→メッセージ表示→切り捨て（現状はサイレント）
+// 違反ノードについて
+// cssホバー系統一
+// css テキストエリアと.toggleFreeTextModeBtn(absolute) box-sizing: border-box;解除中（様子見）
+// calc,var,使っていない要素等整理
+// 余裕があればBEM化
+// quickWords アルゴリズム統一（helperSpeakMap）
+// スクリーンキーボードからの予測・候補挿入時の発音スキップ（状況次第でlength管理脱却）
+// 初期化・イベント登録関係整理
+
 (() => {
   // ==================================================
   // DOM要素
   // ==================================================
-
   const clearBtn = document.querySelector(".clearBtn");
   const stopBtn = document.querySelector(".stopBtn");
   const lockBtn = document.querySelector(".lockBtn");
   const pageBtnList = document.querySelector(".pageBtnList");
+  const phraseSection = document.querySelector(".phraseSection");
   const phraseList = document.querySelector(".phraseList");
   const quickList = document.querySelector(".quickList");
+  const freeTextHelperBtn = document.querySelector(".toggleFreeTextModeBtn");
   const typingArea = document.querySelector(".typingArea");
   const statusDiv = document.querySelector(".statusDiv");
   const statusText = document.querySelector(".statusText");
@@ -32,95 +44,120 @@
   const phraseModalMsg = document.querySelector(".phraseModalMsg");
   const cancelPhraseModalBtn = document.querySelector(".cancelPhraseModalBtn");
   const confirmAddPhraseBtn = document.querySelector(".confirmAddPhraseBtn");
+  const customPhraseCount = document.querySelector(".customPhraseCount");
+  const customPhraseList = document.querySelector(".customPhraseList");
 
   // ==================================================
-  // 定数・定型文・補助語句データ・ストレージキー
+  // 定数・データ・ストレージキー
   // ==================================================
   const ITEMS_PER_PAGE = 9;
   const MAX_PAGES = 10;
+  const MAX_IMPORT_FILE_SIZE = 1024 * 1024;
+  const STORAGE_KEY_CUSTOM_PHRASES = "customPhrases_v1";
 
   const texts = [
     // 1ページ目：挨拶文
     "おはようございます",
     "よろしくお願いします",
     "お疲れさまです",
-
     "ありがとうございます",
     "ありがとうございました",
-    "お疲れさまでした",
-
     "失礼します",
     "失礼しました",
     "お先に失礼します",
-
+    "お疲れさまでした",
     // 2ページ目
     "はい",
     "いいえ",
     "よく聞き取れませんでした",
-
     "承知いたしました",
     "少々お待ち下さい",
     "もう一度お願いします",
-
     "大丈夫です",
     "確認します",
     "難しいです",
-
     // 3ページ目
     "申し訳ありません",
     "無理です",
     "保留させてください",
-
     "その解釈で問題ありません",
     "少し違います",
     "そのような意図ではありません",
-
-    "ただいまお時間よろしいでしょうか",
+    "",
     "",
     "",
   ];
 
   // 右側に常備する固定ボタン（3行 × 4列 = 12語）
-  // label: ボタン表示 / insert: テキスト欄への追記 / speak: 語尾につける発音
   const quickWords = [
-    // 1段目
-    { label: "は", insert: "は", speak: "わ" },
-    { label: "を", insert: "を", speak: "お" },
-    { label: "て", insert: "て", speak: "て" },
-    { label: "、", insert: "、", speak: "" },
-
-    // 2段目
-    { label: "が", insert: "が", speak: "が" },
     { label: "に", insert: "に", speak: "に" },
+    { label: "を", insert: "を", speak: "お" },
     { label: "です", insert: "です", speak: "です" },
-    { label: "か", insert: "か", speak: "か" },
-
-    // 3段目
-    { label: "の", insert: "の", speak: "の" },
-    { label: "で", insert: "で", speak: "で" },
     { label: "ます", insert: "ます", speak: "ます" },
-    { label: "ね", insert: "ね", speak: "ね" },
+    { label: "は", insert: "は", speak: "わ" },
+    { label: "が", insert: "が", speak: "が" },
+    { label: "でした", insert: "でした", speak: "でした" },
+    { label: "ました", insert: "ました", speak: "ました" },
+    { label: "の", insert: "の", speak: "の" },
+    { label: "と", insert: "と", speak: "と" },
+    { label: "か", insert: "か", speak: "か" },
+    { label: "ません", insert: "ません", speak: "ません" },
   ];
 
-  const STORAGE_KEY_CUSTOM_PHRASES = "customPhrases_v1"; // v1は形式を変更した場合の衝突回避
-  //　"customPhrases_v1" をあちこちに直書きするとバグの温床になるので定数化
+  // 日本語自由文モード（3行 × 10列 = 30語）
+  const freeTextHelperWords = [
+    "はい",
+    "に",
+    "を",
+    "は",
+    "と",
+    "の",
+    "で",
+    "です",
+    "でした",
+    "か",
+    "いいえ",
+    "から",
+    "まで",
+    "も",
+    "かも",
+    "しれません",
+    "が",
+    "ます",
+    "ました",
+    "ません",
+    "ありがとうございます",
+    "けれど",
+    "失礼いたしました",
+    "それと",
+    "申し訳ありません",
+    "だけ",
+    "しか",
+    "より",
+    "以上です",
+    "おわり",
+  ];
+
+  const helperSpeakMap = {
+    は: "わ",
+    を: "お",
+  };
 
   // ==================================================
   // 状態変数
   // ==================================================
-
   let speechQueue = [];
   let isSpeaking = false;
   let currentSpeakingText = "";
-  let pendingSuffix = ""; // 現在発音中の文節の後ろにつなげる語尾
+  let pendingSuffix = "";
   let lastLength = 0;
   let currentPage = 0;
   let isSpeechLocked = false;
+  let isFreeTextHelperMode = false;
 
   // ==================================================
   // テキストエリア
   // ==================================================
-
   const insertTextAtCursor = (
     textToInsert,
     { addSpaceBefore = false } = {},
@@ -132,8 +169,7 @@
 
     const needsSpace =
       addSpaceBefore && before.length > 0 && !/[\s\u3000]$/.test(before);
-    const prefix = needsSpace ? " " : "";
-    const inserted = prefix + textToInsert;
+    const inserted = (needsSpace ? " " : "") + textToInsert;
 
     typingArea.value = before + inserted + after;
     const newPos = start + inserted.length;
@@ -145,7 +181,6 @@
   // ==================================================
   // ステータス表示
   // ==================================================
-
   const applyStatusStyle = (message, bgColor, borderColor) => {
     statusText.textContent = message;
     statusDiv.style.backgroundColor = bgColor;
@@ -154,7 +189,7 @@
 
   const refreshSpeakingStatus = () => {
     if (isSpeechLocked) {
-      applyStatusStyle("発声ロック中", "#ffeeeeff", "#cc3344ff");
+      applyStatusStyle("ロック中", "#ffeeeeff", "#cc3344ff");
       return;
     }
     if (isSpeaking && currentSpeakingText) {
@@ -179,20 +214,22 @@
   // ==================================================
   // 音声リスト・言語切り替え
   // ==================================================
-
   const findVoiceIndex = (voices, langCode) => {
-    const normalizedLangCode = langCode.toLowerCase();
-    let index = voices.findIndex(
-      (voice) =>
-        voice.default &&
-        voice.lang.toLowerCase().startsWith(normalizedLangCode),
+    const normalized = langCode.toLowerCase();
+    const defaultMatch = voices.findIndex(
+      (v) => v.default && v.lang.toLowerCase().startsWith(normalized),
     );
-    if (index === -1) {
-      index = voices.findIndex((voice) =>
-        voice.lang.toLowerCase().startsWith(normalizedLangCode),
-      );
+    if (defaultMatch !== -1) {
+      return defaultMatch;
     }
-    return index;
+    return voices.findIndex((v) => v.lang.toLowerCase().startsWith(normalized));
+  };
+
+  const updateLanguageButton = (langCode) => {
+    const isJa = langCode === "ja";
+    toggleLangBtn.textContent = isJa ? "日本語" : "英語";
+    toggleLangBtn.classList.toggle("lang-ja", isJa);
+    toggleLangBtn.classList.toggle("lang-en", !isJa);
   };
 
   const loadVoices = () => {
@@ -212,25 +249,10 @@
       option.textContent = `${voice.name} (${voice.lang})`;
       speakerSelect.appendChild(option);
     });
-    let defaultIndex = findVoiceIndex(voices, "ja");
-    if (defaultIndex === -1) {
-      defaultIndex = 0;
-    }
+    const defaultIndex = Math.max(findVoiceIndex(voices, "ja"), 0);
     speakerSelect.selectedIndex = defaultIndex;
     updateLanguageButton("ja");
     updateReadyStatus();
-  };
-
-  const updateLanguageButton = (langCode) => {
-    if (langCode === "ja") {
-      toggleLangBtn.textContent = "日本語";
-      toggleLangBtn.classList.remove("lang-en");
-      toggleLangBtn.classList.add("lang-ja");
-    } else {
-      toggleLangBtn.textContent = "英語";
-      toggleLangBtn.classList.remove("lang-ja");
-      toggleLangBtn.classList.add("lang-en");
-    }
   };
 
   const selectLanguage = (langCode) => {
@@ -241,8 +263,8 @@
     }
     const targetIndex = findVoiceIndex(voices, langCode);
     if (targetIndex === -1) {
-      const languageName = langCode.toLowerCase() === "ja" ? "日本語" : "英語";
-      updateErrorStatus(`${languageName}の音声が見つかりません。`);
+      const label = langCode.toLowerCase() === "ja" ? "日本語" : "英語";
+      updateErrorStatus(`${label}の音声が見つかりません。`);
       return;
     }
     speakerSelect.selectedIndex = targetIndex;
@@ -252,17 +274,13 @@
   const toggleLanguage = () => {
     const voices = window.speechSynthesis.getVoices();
     const currentVoice = voices[speakerSelect.selectedIndex];
-    if (currentVoice && currentVoice.lang.toLowerCase().startsWith("ja")) {
-      selectLanguage("en");
-    } else {
-      selectLanguage("ja");
-    }
+    const isJa = currentVoice?.lang.toLowerCase().startsWith("ja");
+    selectLanguage(isJa ? "en" : "ja");
   };
 
   // ==================================================
   // カスタム定型文の読込・保存・書出・クリア
   // ==================================================
-
   const normalizePhraseList = (rawList) => {
     if (!Array.isArray(rawList)) {
       return [];
@@ -276,10 +294,7 @@
   const loadCustomPhrases = () => {
     try {
       const raw = window.localStorage.getItem(STORAGE_KEY_CUSTOM_PHRASES);
-      if (!raw) {
-        return [];
-      }
-      return normalizePhraseList(JSON.parse(raw));
+      return raw ? normalizePhraseList(JSON.parse(raw)) : [];
     } catch (error) {
       console.warn("カスタム定型文の読み込みに失敗しました:", error);
       return [];
@@ -297,8 +312,16 @@
 
   let customPhrases = loadCustomPhrases();
 
-  const getAllPhrases = () => {
-    return [...texts, ...customPhrases];
+  const getAllPhrases = () => [...texts, ...customPhrases];
+
+  const getMaxCustomCount = () => {
+    const fixedCount = texts.length;
+    return Math.max(MAX_PAGES * ITEMS_PER_PAGE - fixedCount, 0);
+  };
+
+  const refreshPhraseViews = () => {
+    renderPageButtons();
+    renderPhraseSection();
   };
 
   const importCustomPhrasesFromFile = async (file) => {
@@ -306,8 +329,11 @@
       return;
     }
     try {
-      const jsonText = await file.text();
-      const parsed = JSON.parse(jsonText);
+      if (file.size > MAX_IMPORT_FILE_SIZE) {
+        throw new Error("ファイルサイズが大きすぎます（上限は1MBです）。");
+      }
+
+      const parsed = JSON.parse(await file.text());
       if (!Array.isArray(parsed)) {
         throw new Error("JSONのルートは配列（[...]）にしてください。");
       }
@@ -317,15 +343,27 @@
         throw new Error("有効な文字列の定型文がありません。");
       }
 
-      customPhrases = saveCustomPhrases(imported);
+      const maxCustomCount = getMaxCustomCount();
+      const trimmed = imported.slice(0, maxCustomCount);
+
+      customPhrases = saveCustomPhrases(trimmed);
       currentPage = 0;
-      renderPageButtons();
-      renderPhraseButtons();
-      applyStatusStyle(
-        `カスタム定型文を${customPhrases.length}件読み込み、保存しました。`,
-        "#eeffeeff",
-        "#33aa66ff",
-      );
+      isFreeTextHelperMode = false;
+      refreshPhraseViews();
+
+      if (imported.length > maxCustomCount) {
+        applyStatusStyle(
+          `上限（${maxCustomCount}件）を超えたため、先頭${maxCustomCount}件のみ読み込みました。`,
+          "#fff8eeff",
+          "#cc7700ff",
+        );
+      } else {
+        applyStatusStyle(
+          `カスタム定型文を${customPhrases.length}件読み込みました。`,
+          "#eeffeeff",
+          "#33aa66ff",
+        );
+      }
     } catch (error) {
       const message =
         error instanceof Error
@@ -335,23 +373,57 @@
     }
   };
 
-  const exportCustomPhrasesToJson = (filename = "custom-phrases.json") => {
+  const exportCustomPhrasesToJson = async (
+    filename = "custom-phrases.json",
+  ) => {
     const jsonString = JSON.stringify(customPhrases, null, 2);
+
+    if (window.isSecureContext && "showSaveFilePicker" in window) {
+      try {
+        const handle = await window.showSaveFilePicker({
+          suggestedName: filename,
+          types: [
+            {
+              description: "JSON ファイル",
+              accept: { "application/json": [".json"] },
+            },
+          ],
+        });
+        const writable = await handle.createWritable();
+        await writable.write(jsonString);
+        await writable.close();
+        applyStatusStyle(
+          `カスタム定型文（${customPhrases.length}件）を保存しました。`,
+          "#eeffeeff",
+          "#33aa66ff",
+        );
+        return;
+      } catch (err) {
+        if (err?.name === "AbortError") {
+          return;
+        }
+      }
+    }
+
+    const message =
+      "お使いのブラウザの規定のダウンロード先に、JSONファイルとして書き出します。\n" +
+      "（データは端末内のみで処理され、外部サーバーへの送信は一切行っておりません）\n\n" +
+      "書き出しを実行しますか？";
+    if (!window.confirm(message)) {
+      return;
+    }
+
     const blob = new Blob([jsonString], {
       type: "application/json;charset=utf-8",
     });
     const url = URL.createObjectURL(blob);
-
     const anchor = document.createElement("a");
     anchor.href = url;
     anchor.download = filename;
     document.body.appendChild(anchor);
     anchor.click();
     anchor.remove();
-
-    setTimeout(() => {
-      URL.revokeObjectURL(url);
-    }, 1000);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
 
     applyStatusStyle(
       `カスタム定型文（${customPhrases.length}件）を書き出しました。`,
@@ -364,8 +436,7 @@
     customPhrases = [];
     window.localStorage.removeItem(STORAGE_KEY_CUSTOM_PHRASES);
     currentPage = 0;
-    renderPageButtons();
-    renderPhraseButtons();
+    refreshPhraseViews();
     applyStatusStyle(
       "保存されていたカスタム定型文をクリアしました。",
       "#eeddffff",
@@ -374,21 +445,15 @@
   };
 
   // ==================================================
-  // 発声ロック制御
+  // ロック制御
   // ==================================================
-
   const updateLockButton = () => {
     if (!lockBtn) {
       return;
     }
     lockBtn.setAttribute("aria-pressed", String(isSpeechLocked));
-    if (isSpeechLocked) {
-      lockBtn.textContent = "発声ロック: ON（解除して使用）";
-      lockBtn.classList.add("is-locked");
-    } else {
-      lockBtn.textContent = "発声ロック: OFF";
-      lockBtn.classList.remove("is-locked");
-    }
+    lockBtn.textContent = isSpeechLocked ? "ロック解除" : "ロックする";
+    lockBtn.classList.toggle("is-locked", isSpeechLocked);
   };
 
   const setSpeechLocked = (
@@ -404,7 +469,7 @@
         stopSpeech();
       }
       const suffix = reason ? `（${reason}）` : "";
-      applyStatusStyle(`発声ロック中${suffix}`, "#ffeeeeff", "#cc3344ff");
+      applyStatusStyle(`ロック中${suffix}`, "#ffeeeeff", "#cc3344ff");
     } else {
       refreshSpeakingStatus();
     }
@@ -426,7 +491,6 @@
   // ==================================================
   // 読み上げキュー
   // ==================================================
-
   const speakNext = () => {
     if (speechQueue.length === 0) {
       isSpeaking = false;
@@ -441,6 +505,7 @@
       refreshSpeakingStatus();
       return;
     }
+
     isSpeaking = true;
     const textToSpeak = speechQueue.shift();
     currentSpeakingText = textToSpeak;
@@ -457,10 +522,7 @@
     utterance.rate = Number(speedRange.value);
 
     const handleFinishedOrError = (event) => {
-      if (
-        event &&
-        (event.error === "canceled" || event.error === "interrupted")
-      ) {
+      if (event?.error === "canceled" || event?.error === "interrupted") {
         isSpeaking = false;
         currentSpeakingText = "";
         pendingSuffix = "";
@@ -478,14 +540,14 @@
   const enqueueSpeech = (text) => {
     if (isSpeechLocked) {
       applyStatusStyle(
-        "発声ロック中のため読み上げません",
+        "ロック中のため読み上げません",
         "#ffeeeeff",
         "#cc3344ff",
       );
       return;
     }
     const normalizedText = text.trim();
-    if (normalizedText === "") {
+    if (!normalizedText) {
       return;
     }
     speechQueue.push(normalizedText);
@@ -496,36 +558,29 @@
     }
   };
 
-  // 補助語句を「今発話中／キュー待ちの文節」にだけつなげる（完了済み文節にはつなげない）
   const enqueueWithSuffix = (suffixSpeak) => {
     if (isSpeechLocked) {
       applyStatusStyle(
-        "発声ロック中のため読み上げません",
+        "ロック中のため読み上げません",
         "#ffeeeeff",
         "#cc3344ff",
       );
       return;
     }
     const cleanSuffix = (suffixSpeak ?? "").trim();
-    if (cleanSuffix === "") {
+    if (!cleanSuffix) {
       return;
     }
-
-    // まだ発話が始まっていないキュー末尾がある場合は、そこに直接くっつける
     if (speechQueue.length > 0) {
       const lastIndex = speechQueue.length - 1;
       speechQueue[lastIndex] = `${speechQueue[lastIndex]}${cleanSuffix}`;
       refreshSpeakingStatus();
       return;
     }
-
-    // 発話中の場合は、発話中の文節を繰り返さず「追加語尾」だけを貯める
     if (isSpeaking) {
       pendingSuffix = `${pendingSuffix}${cleanSuffix}`;
       return;
     }
-
-    // 発話中でもキュー待ちでもない場合は単体で読む
     enqueueSpeech(cleanSuffix);
   };
 
@@ -541,7 +596,6 @@
   // ==================================================
   // イベントハンドラー
   // ==================================================
-
   const handleClear = () => {
     typingArea.value = "";
     lastLength = 0;
@@ -558,7 +612,7 @@
 
   const handleCompositionEnd = (event) => {
     const confirmedText = event.data?.trim() ?? "";
-    if (confirmedText !== "") {
+    if (confirmedText) {
       enqueueSpeech(confirmedText);
     }
     lastLength = typingArea.value.length;
@@ -588,7 +642,7 @@
     }
     const currentText = typingArea.value;
     const newText = currentText.substring(lastLength).trim();
-    if (newText !== "") {
+    if (newText) {
       enqueueSpeech(newText);
     }
     lastLength = currentText.length;
@@ -601,7 +655,6 @@
   // ==================================================
   // 定型文追加モーダル制御
   // ==================================================
-
   const openAddPhraseModal = () => {
     if (!phraseModalBackdrop) {
       return;
@@ -625,15 +678,18 @@
 
   const handleConfirmAddPhrase = () => {
     const phrase = newPhraseInput?.value.trim() ?? "";
+
+    /*
     if (!phrase) {
       phraseModalMsg.textContent = "定型文を入力してください。";
       newPhraseInput?.focus();
       return;
     }
+    */
 
-    const allPhrases = getAllPhrases();
-    if (allPhrases.includes(phrase)) {
-      phraseModalMsg.textContent = "すでに同じ定型文があります。";
+    const maxCustomCount = getMaxCustomCount();
+    if (customPhrases.length >= maxCustomCount) {
+      phraseModalMsg.textContent = `登録上限（${maxCustomCount}件）に達しているため、これ以上追加できません。`;
       newPhraseInput?.focus();
       return;
     }
@@ -643,6 +699,7 @@
       Math.max(0, Math.ceil(getAllPhrases().length / ITEMS_PER_PAGE) - 1),
       MAX_PAGES - 1,
     );
+    isFreeTextHelperMode = false;
     selectPage(targetPage);
     closeAddPhraseModal();
     applyStatusStyle(
@@ -652,16 +709,22 @@
     );
   };
 
-  const customPhraseCount = document.querySelector(".customPhraseCount");
-  const customPhraseList = document.querySelector(".customPhraseList");
-
   const renderCustomPhraseList = () => {
     if (!customPhraseList || !customPhraseCount) {
       return;
     }
-    customPhraseCount.textContent = `${customPhrases.length}件`;
-    customPhraseList.innerHTML = "";
 
+    const maxCustomCount = getMaxCustomCount();
+    const isFull = customPhrases.length >= maxCustomCount;
+    customPhraseCount.textContent = `${customPhrases.length} / ${maxCustomCount}件`;
+
+    if (phraseModalMsg) {
+      phraseModalMsg.textContent = isFull
+        ? `登録上限（${maxCustomCount}件）に達しています。追加するには下のリストから削除してください。`
+        : "";
+    }
+
+    customPhraseList.innerHTML = "";
     if (customPhrases.length === 0) {
       const emptyItem = document.createElement("li");
       emptyItem.className = "customPhraseEmpty";
@@ -682,9 +745,7 @@
       delBtn.type = "button";
       delBtn.className = "deleteCustomPhraseBtn";
       delBtn.textContent = "削除";
-      delBtn.addEventListener("click", () => {
-        deleteCustomPhraseAt(index);
-      });
+      delBtn.addEventListener("click", () => deleteCustomPhraseAt(index));
 
       li.appendChild(span);
       li.appendChild(delBtn);
@@ -697,15 +758,13 @@
       return;
     }
     const removedPhrase = customPhrases[targetIndex];
-    const nextPhrases = customPhrases.filter((_, idx) => idx !== targetIndex);
-
-    customPhrases = saveCustomPhrases(nextPhrases);
+    customPhrases = saveCustomPhrases(
+      customPhrases.filter((_, idx) => idx !== targetIndex),
+    );
 
     const maxPageIndex = Math.max(0, getTotalPages() - 1);
-    const nextPage = Math.min(currentPage, maxPageIndex);
-    currentPage = nextPage;
-    renderPageButtons();
-    renderPhraseButtons();
+    currentPage = Math.min(currentPage, maxPageIndex);
+    refreshPhraseViews();
     renderCustomPhraseList();
 
     applyStatusStyle(
@@ -716,37 +775,54 @@
   };
 
   // ==================================================
-  // 定型文・補助語句ボタン描画
+  // 定型文・補助語句・自由文モード描画
   // ==================================================
-
   const getTotalPages = () => {
-    const allPhrases = getAllPhrases();
-    const pages = Math.ceil(allPhrases.length / ITEMS_PER_PAGE);
+    const pages = Math.ceil(getAllPhrases().length / ITEMS_PER_PAGE);
     return Math.min(Math.max(pages, 1), MAX_PAGES);
   };
 
-  const renderPageButtons = () => {
-    pageBtnList.innerHTML = "";
-    const totalPages = getTotalPages();
+  const formatPhraseLabel = (phrase) => {
+    if (!phrase) {
+      return "";
+    }
+    if (phrase.length < 15) {
+      return phrase;
+    }
+    return `${phrase.slice(0, 7)}…${phrase.slice(-4)}`;
+  };
 
-    for (let pageIndex = 0; pageIndex < MAX_PAGES; pageIndex += 1) {
+  const syncFreeTextModeUi = () => {
+    phraseSection?.classList.toggle(
+      "is-free-helper-mode",
+      isFreeTextHelperMode,
+    );
+    if (freeTextHelperBtn) {
+      freeTextHelperBtn.classList.toggle("is-active", isFreeTextHelperMode);
+      freeTextHelperBtn.setAttribute(
+        "aria-pressed",
+        String(isFreeTextHelperMode),
+      );
+    }
+  };
+
+  const renderFreeTextHelperButtons = () => {
+    phraseList.innerHTML = "";
+    if (quickList) {
+      quickList.innerHTML = "";
+    }
+
+    freeTextHelperWords.forEach((word) => {
       const button = document.createElement("button");
       button.type = "button";
-      button.className = "pageBtn";
-      button.textContent = String(pageIndex + 1);
-
-      if (pageIndex === currentPage) {
-        button.classList.add("is-active");
-      }
-      if (pageIndex >= totalPages) {
-        button.disabled = true;
-      }
-
+      button.className = "phraseBtn helperBtn";
+      button.textContent = word;
       button.addEventListener("click", () => {
-        selectPage(pageIndex);
+        insertTextAtCursor(word, { addSpaceBefore: false });
+        enqueueWithSuffix(helperSpeakMap[word] ?? word);
       });
-      pageBtnList.appendChild(button);
-    }
+      phraseList.appendChild(button);
+    });
   };
 
   const renderPhraseButtons = () => {
@@ -758,17 +834,27 @@
     while (pageItems.length < ITEMS_PER_PAGE) {
       pageItems.push("");
     }
+
     pageItems.forEach((phrase) => {
       const button = document.createElement("button");
       button.type = "button";
       button.className = "phraseBtn";
+
+      const label = document.createElement("span");
+      label.className = "phraseLabel";
+
       if (!phrase) {
         button.disabled = true;
+      } else {
+        button.title = phrase;
+        button.dataset.fullPhrase = phrase;
+        if (phrase.length >= 15) {
+          button.classList.add("is-long");
+        }
       }
-      if (phrase.length >= 12) {
-        button.classList.add("is-long");
-      }
-      button.textContent = phrase;
+
+      label.textContent = formatPhraseLabel(phrase);
+      button.appendChild(label);
 
       button.addEventListener("click", () => {
         if (!phrase) {
@@ -780,15 +866,6 @@
 
       phraseList.appendChild(button);
     });
-  };
-  const selectPage = (pageIndex) => {
-    const totalPages = getTotalPages();
-    if (pageIndex < 0 || pageIndex >= totalPages) {
-      return;
-    }
-    currentPage = pageIndex;
-    renderPageButtons();
-    renderPhraseButtons();
   };
 
   const renderQuickButtons = () => {
@@ -802,17 +879,109 @@
       btn.type = "button";
       btn.className = "quickBtn";
       btn.textContent = item.label;
-
       btn.addEventListener("click", () => {
         insertTextAtCursor(item.insert, { addSpaceBefore: false });
         if (item.speak) {
           enqueueWithSuffix(item.speak);
         }
       });
-
       quickList.appendChild(btn);
     });
   };
+
+  const renderPhraseSection = () => {
+    syncFreeTextModeUi();
+    if (isFreeTextHelperMode) {
+      renderFreeTextHelperButtons();
+      return;
+    }
+    renderPhraseButtons();
+    renderQuickButtons();
+  };
+
+  const renderPageButtons = () => {
+    pageBtnList.innerHTML = "";
+    const totalPages = getTotalPages();
+
+    for (let pageIndex = 0; pageIndex < MAX_PAGES; pageIndex += 1) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "pageBtn";
+      button.textContent = String(pageIndex + 1);
+
+      if (!isFreeTextHelperMode && pageIndex === currentPage) {
+        button.classList.add("is-active");
+      }
+      if (pageIndex >= totalPages) {
+        button.disabled = true;
+      }
+
+      button.addEventListener("click", () => {
+        isFreeTextHelperMode = false;
+        selectPage(pageIndex);
+      });
+      pageBtnList.appendChild(button);
+    }
+  };
+
+  const selectPage = (pageIndex) => {
+    const totalPages = getTotalPages();
+    if (pageIndex < 0 || pageIndex >= totalPages) {
+      return;
+    }
+    currentPage = pageIndex;
+    refreshPhraseViews();
+  };
+
+  // ==================================================
+  // 初期化・イベント登録
+  // ==================================================
+  clearBtn?.addEventListener("click", handleClear);
+  stopBtn?.addEventListener("click", stopSpeech);
+  lockBtn?.addEventListener("click", toggleSpeechLock);
+  toggleLangBtn?.addEventListener("click", toggleLanguage);
+  speedRange?.addEventListener("input", handleSpeedChange);
+  typingArea?.addEventListener("input", handleTextInput);
+  typingArea?.addEventListener("compositionend", handleCompositionEnd);
+  typingArea?.addEventListener("keydown", handleKeyDown);
+  document.addEventListener("visibilitychange", handleVisibilityChange);
+  freeTextHelperBtn?.addEventListener("click", () => {
+    isFreeTextHelperMode = !isFreeTextHelperMode;
+    renderPhraseSection();
+  });
+
+  openAddPhraseModalBtn?.addEventListener("click", openAddPhraseModal);
+  cancelPhraseModalBtn?.addEventListener("click", closeAddPhraseModal);
+  confirmAddPhraseBtn?.addEventListener("click", handleConfirmAddPhrase);
+  clearCustomPhrasesBtn?.addEventListener("click", clearCustomPhrases);
+  exportJsonBtn?.addEventListener("click", () => exportCustomPhrasesToJson());
+  importJsonBtn?.addEventListener("click", () => {
+    importJsonInput.value = "";
+    importJsonInput.click();
+  });
+  importJsonInput?.addEventListener("change", (event) => {
+    const file = event.target.files?.[0];
+    importCustomPhrasesFromFile(file);
+  });
+
+  phraseModalBackdrop?.addEventListener("click", (event) => {
+    if (event.target === phraseModalBackdrop) {
+      closeAddPhraseModal();
+    }
+  });
+  newPhraseInput?.addEventListener("keydown", (event) => {
+    if (event.key === "Enter" && !event.isComposing) {
+      event.preventDefault();
+      handleConfirmAddPhrase();
+    }
+  });
+
+  window.speechSynthesis?.addEventListener("voiceschanged", loadVoices);
+
+  handleSpeedChange();
+  updateLockButton();
+  loadVoices();
+  refreshPhraseViews();
 
   // ==================================================
   // 初期化
@@ -827,8 +996,8 @@
     renderPageButtons();
     renderPhraseButtons();
     renderQuickButtons();
+    toggleSpeechLock();
     updateLockButton();
-
     lockBtn?.addEventListener("click", toggleSpeechLock);
     document.addEventListener("visibilitychange", handleVisibilityChange);
     clearBtn.addEventListener("click", handleClear);

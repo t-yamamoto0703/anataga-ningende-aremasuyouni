@@ -8,36 +8,37 @@
     <link rel="stylesheet" href="synthesis.css" />
   </head>
   <body>
-    <header class="header-row">
-      <span>IME確定の瞬間に読み上げます</span>
-      <button type="button" class="clearBtn">入力済テキスト消去</button>
-      <button type="button" class="stopBtn">読上停止</button>
-      <button type="button" class="lockBtn" aria-pressed="false">
-        発声ロック: OFF
-      </button>
-    </header>
-    <!-- 定型文ページ切り替え（10ボタン） -->
-    <nav class="pageNav" aria-label="定型文ページ切り替え">
-      <div class="pageBtnList"></div>
-    </nav>
     <!-- 通常入力エリア -->
     <main class="mainArea">
-      <textarea
-        class="typingArea"
-        placeholder="ここに文字を入力してください"
-        spellcheck="true"
-      ></textarea>
+      <div>
+        <textarea
+          class="typingArea"
+          placeholder="ここに文字を入力してください"
+          spellcheck="true"
+        ></textarea>
+        IME確定の瞬間に読み上げます
+      </div>
       <!-- 定型文ボタン（左3/4：9ボタン）＋ 補助語句ミニグリッド（右1/4：12ボタン） -->
       <section class="phraseSection" aria-label="定型文と補助語句">
         <div class="phraseList"></div>
         <div class="quickList" aria-label="よく使う助詞・語尾"></div>
       </section>
+      <div class="actionPanel">
+        <button type="button" class="lockBtn">ロックする</button>
+        <button type="button" class="stopBtn">読上停止</button>
+        <button type="button" class="clearBtn">入力文消去</button>
+      </div>
       <div class="statusDiv">
         <span class="statusText">ERROR</span>
       </div>
+      <!-- 定型文ページ切り替え（10ボタン） -->
+      <nav class="pageNav" aria-label="定型文ページ切り替え">
+        <div class="pageBtnList"></div>
+      </nav>
+      <button type="button" class="toggleFreeTextModeBtn">日本語自由文</button>
     </main>
     <!-- コントローラー領域 -->
-    <footer class="controls">
+    <div class="controls">
       <button type="button" class="toggleLangBtn lang-ja">日本語</button>
       <label class="speakerControl">
         読み上げ音声:
@@ -69,11 +70,11 @@
         <button type="button" class="openAddPhraseModalBtn">
           定型文追加・編集
         </button>
+        <button type="button" class="importJsonBtn">定型文JSON読込</button>
+        <button type="button" class="exportJsonBtn">定型文JSON書出</button>
         <!--<button type="button" class="clearCustomPhrasesBtn">
           追加文一括クリア
         </button> -->
-        <button type="button" class="importJsonBtn">定型文JSON読込</button>
-        <button type="button" class="exportJsonBtn">定型文JSON書出</button>
       </div>
       <div class="phraseModalBackdrop" hidden>
         <div
@@ -100,14 +101,12 @@
             <ul class="customPhraseList"></ul>
           </div>
           <div class="phraseModalActions">
-            <button type="button" class="cancelPhraseModalBtn">
-              キャンセル
-            </button>
+            <button type="button" class="cancelPhraseModalBtn">閉じる</button>
             <button type="button" class="confirmAddPhraseBtn">追加</button>
           </div>
         </div>
       </div>
-    </footer>
+    </div>
     <script src="synthesis.js"></script>
   </body>
 </html>
